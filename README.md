@@ -15,7 +15,7 @@ by GitHub Pages. No build step runs here, no framework, no tracking script, no c
 |---|---|
 | [Week Builder](https://steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/planner.html) | Pick five dinners — ours or your own — and it writes the grocery list, merging shared quantities across meals and sorting every line by supermarket aisle. Prints on two pages. |
 | [Free starter pack](https://steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/free.html) | A 6-page PDF (US Letter and A4): weekly plan, grocery list, prep checklist. Direct download, no email address asked for. |
-| [Nine finished weeks + a two-week plan](https://steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/weeks/) | Whole weeks already decided, each with its merged grocery list: no-meat, 20-minute, picky-eater, sheet-pan, one-pot, freezer, pantry, cook-once-eat-twice, kids-help-cook, and one shop that covers two weeks. |
+| [Ten finished weeks + a two-week plan](https://steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/weeks/) | Whole weeks already decided, each with its merged grocery list: no-meat, 20-minute, picky-eater, sheet-pan, one-pot, freezer, pantry, cook-once-eat-twice, kids-help-cook, pescatarian, and one shop that covers two weeks. |
 | [Articles](https://steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/blog/weekly-meal-plan-template.html) | How to plan a week, how an aisle-sorted list works, meal prep with picky eaters. |
 
 Everything linked above is free and needs no account. A paid 20-page kit is described on the site;
