@@ -287,8 +287,29 @@
    * Same name + section -> one line. Same unit -> quantities add up.
    * Different units -> both shown, joined, rather than silently fudged.
    * Returns [{section, items: [{name, qty, forDinners: [names]}]}] in SECTIONS order.
+   *
+   * people (optional, default 4) scales OUR dinners, which are written for
+   * four. A dinner the family typed in (.own) already carries the amounts they
+   * buy, so it is never scaled.
    */
-  function buildList(dinners) {
+  var BASE_PEOPLE = 4, MIN_PEOPLE = 2, MAX_PEOPLE = 8;
+
+  // Any input -> a whole number of people we support, or 4 if it is unusable.
+  function cleanPeople(n) {
+    var v = /^\s*\d{1,2}\s*$/.test(String(n)) ? parseInt(n, 10) : 0;
+    return v >= MIN_PEOPLE && v <= MAX_PEOPLE ? v : BASE_PEOPLE;
+  }
+
+  /* Round a scaled total UP to something a shop sells: quarter pounds, whole
+     ounces, and whole cans, bags, onions. Done once, after merging, so two
+     dinners needing half a can each become one can and not two. */
+  function roundUpQty(num, unit) {
+    var step = unit === 'lb' ? 0.25 : 1;
+    return Math.ceil(num / step - 1e-9) * step;
+  }
+
+  function buildList(dinners, people) {
+    var factor = cleanPeople(people) / BASE_PEOPLE;
     var byKey = {};
     var order = [];
     dinners.forEach(function (d) {
@@ -299,7 +320,7 @@
           order.push(key);
         }
         var e = byKey[key];
-        if (it.qty) e.qtys.push(it.qty);
+        if (it.qty) e.qtys.push({ q: it.qty, by: d.own ? 1 : factor });
         if (e.forDinners.indexOf(d.name) === -1) e.forDinners.push(d.name);
       });
     });
@@ -322,17 +343,24 @@
     if (!qtys.length) return '';
     var groups = {};
     var gOrder = [];
-    qtys.forEach(function (q) {
+    // Each entry is a plain "2 cans", or {q: "2 cans", by: 1.5} to scale it.
+    qtys.forEach(function (entry) {
+      var q = typeof entry === 'string' ? entry : entry.q;
+      var by = typeof entry === 'string' ? 1 : entry.by;
       var p = parseQty(q);
       if (!p) return;
       var u = normUnit(p.unit);
-      if (!groups[u]) { groups[u] = { num: 0, unit: u, bad: [] }; gOrder.push(u); }
+      if (!groups[u]) { groups[u] = { num: 0, unit: u, bad: [], scaled: false }; gOrder.push(u); }
       if (p.num === null) groups[u].bad.push(q);
-      else groups[u].num += p.num;
+      else {
+        groups[u].num += p.num * by;
+        if (by !== 1) groups[u].scaled = true;
+      }
     });
     var parts = gOrder.map(function (u) {
       var g = groups[u];
       if (g.num === 0 && g.bad.length) return g.bad.join(' + ');
+      if (g.scaled) g.num = roundUpQty(g.num, g.unit);
       var unit = unitFor(g.unit, g.num);
       return fmtNum(g.num) + (unit ? ' ' + unit : '');
     });
@@ -794,7 +822,8 @@
    * trade: anyone holding the link, and whatever app carried it, can read the
    * dinners in it.
    *
-   * Shape:  w=<token>,<token>...[&d=<base64url of bankToText(own dinners)>]
+   * Shape:  w=<token>,<token>...[&p=<people>][&d=<base64url of bankToText(own dinners)>]
+   * p is left out for four people, so older links and ordinary ones look the same.
    * A token is either one of our dinner ids, or "*<n>" pointing at the n-th
    * dinner in the d= block. Own dinners reuse the export format the page
    * already teaches, so there is one serialiser to get right, not two.
@@ -833,7 +862,7 @@
 
   /* list: the chosen dinners in day order. Ours are recognised by id; anything
      with .own is packed whole. Returns '' for an empty week. */
-  function weekToShare(list) {
+  function weekToShare(list, people) {
     var tokens = [], own = [];
     (list || []).slice(0, 5).forEach(function (d) {
       if (!d) return;
@@ -843,12 +872,14 @@
       own.push(d);
     });
     if (!tokens.length) return '';
-    var frag = 'w=' + tokens.join(',');
+    var size = cleanPeople(people);
+    var p = size === BASE_PEOPLE ? '' : '&p=' + size;
+    var frag = 'w=' + tokens.join(',') + p;
     if (own.length) {
       var code = toB64url(bankToText(own));
       if (!code) return 'w=' + tokens.filter(function (t) {
         return t.charAt(0) !== SHARE_OWN;
-      }).join(',');
+      }).join(',') + p;
       frag += '&d=' + code;
     }
     return frag;
@@ -881,7 +912,8 @@
       order.push({ id: tok });
     });
     if (!order.length) return null;
-    return { order: order, own: own, dropped: bad };
+    var mp = /(?:^|&)p=([^&]*)/.exec(text);
+    return { order: order, own: own, dropped: bad, people: cleanPeople(mp ? mp[1] : BASE_PEOPLE) };
   }
 
   function byId(id) {
@@ -895,6 +927,10 @@
     parseQty: parseQty,
     sumQtys: sumQtys,
     buildList: buildList,
+    cleanPeople: cleanPeople,
+    BASE_PEOPLE: BASE_PEOPLE,
+    MIN_PEOPLE: MIN_PEOPLE,
+    MAX_PEOPLE: MAX_PEOPLE,
     buildPrep: buildPrep,
     prepSteps: prepSteps,
     prepText: prepText,

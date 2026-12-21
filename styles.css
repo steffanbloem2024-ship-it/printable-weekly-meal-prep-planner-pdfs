@@ -339,6 +339,9 @@ details p { margin: 2px 0 16px; color: var(--ink-soft); font-size: .96rem; max-w
 }
 .own-check label { display: inline; font-weight: 400; font-size: .92rem; margin: 0; }
 #aisle-mem { margin-top: 10px; }
+.people-row { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-weight: 600; }
+.people-row + .fine-note { margin-bottom: 14px; }
+.people-row select { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--cream); color: var(--ink); }
 @media print { #aisle-mem { display: none !important; } }
 .own code, .note code {
   font-size: .86em; background: var(--pale); color: var(--green-dark);

@@ -199,6 +199,14 @@ produce: 3 carrots, celery"></textarea>
 
     <div class="step" id="step3" hidden>
       <h2><span class="num">3</span> Take it with you</h2>
+      <p class="people-row">
+        <label for="people">Cooking for</label>
+        <select id="people"><option value="2">2 people</option><option value="3">3 people</option><option value="4" selected>4 people</option><option value="5">5 people</option><option value="6">6 people</option><option value="7">7 people</option><option value="8">8 people</option></select>
+      </p>
+      <p class="fine-note">Our dinners are written for four. Pick another number and their grocery
+        amounts scale, rounded up to whole cans, bags and quarter pounds. Dinners you typed in keep
+        the amounts you typed. For six or more, plan on a second pan and check that meat is cooked
+        through, because a crowded pan takes longer.</p>
       <div class="tool-actions">
         <button type="button" class="btn primary" id="print">Print the plan &amp; list</button>
         <button type="button" class="btn ghost" id="copy">Copy grocery list</button>
@@ -254,7 +262,7 @@ produce: 3 carrots, celery"></textarea>
       <div class="glist" id="glist"></div>
 
       <p class="sheet-foot">
-        Quantities feed roughly four people &mdash; adjust as you shop, and check the pantry for the
+        <span id="feeds">Quantities feed roughly four people</span> &mdash; adjust as you shop, and check the pantry for the
         items with no number beside them. Built free, with no signup, at
         <span class="url">steffanbloem2024-ship-it.github.io/printable-weekly-meal-prep-planner-pdfs/planner.html</span>
         &mdash; where there is also a printable 20-page version with four complete weeks already filled in.
@@ -281,7 +289,8 @@ produce: 3 carrots, celery"></textarea>
         <h3>2. The list writes itself</h3>
         <p>Every ingredient for your five dinners is merged into one list, sorted into the six aisles
           of a normal supermarket. Shared items are added up, so two dinners needing cheese become
-          one line with the total, not two lines you have to reconcile in the shop.</p>
+          one line with the total, not two lines you have to reconcile in the shop. Not a family of
+          four? Set how many you are cooking for, from two to eight, and our amounts scale.</p>
       </div>
       <div class="card">
         <h3>3. Print it &mdash; or send it</h3>

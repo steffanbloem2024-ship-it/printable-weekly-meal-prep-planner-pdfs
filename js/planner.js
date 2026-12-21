@@ -15,6 +15,7 @@
   var OLD_KEY = 'prepsheet.week.v1';   // migrated on first load, then removed
   var BANK_KEY = 'prepsheet.bank.v1';
   var AISLE_KEY = 'prepsheet.aisles.v1';   // aisles the family corrected by hand
+  var PEOPLE_KEY = 'prepsheet.people.v1';  // how many the week feeds, 4 if unset
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
   var MAX = core.MAX;
   var MAX_BANK = 40;     // saved own dinners: a cap so a bad paste cannot fill localStorage
@@ -22,6 +23,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var sel = [];          // chosen dinner objects, in day order
   var filter = 'all';
+  var people = core.BASE_PEOPLE;
   var bank = [];         // "your dinners": typed in by the family, saved locally
   var ownSeq = 0;
   var undoStash = null;
@@ -32,8 +34,32 @@
    *   prepsheet.week.v2   — the five dinners chosen, in day order
    *   prepsheet.bank.v1   — "your dinners": the ones the family typed in
    *   prepsheet.aisles.v1 — every aisle they have corrected, by item name
+   *   prepsheet.people.v1 — how many people the grocery list feeds
    * Nothing is uploaded; there is no account and no server to upload to.
    */
+
+  var PEOPLE_WORD = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight' };
+
+  function setPeople(n) {
+    people = core.cleanPeople(n);
+    try {
+      if (people === core.BASE_PEOPLE) localStorage.removeItem(PEOPLE_KEY);
+      else localStorage.setItem(PEOPLE_KEY, String(people));
+    } catch (e) {}
+  }
+
+  function loadPeople() {
+    try { people = core.cleanPeople(localStorage.getItem(PEOPLE_KEY)); } catch (e) {}
+  }
+
+  // The size picker, and the sentence about quantities on the printed sheet.
+  function renderPeople() {
+    $('people').value = String(people);
+    $('feeds').textContent = people === core.BASE_PEOPLE
+      ? 'Quantities feed roughly four people'
+      : 'Our dinners are scaled to feed roughly ' + PEOPLE_WORD[people] +
+        ' people and rounded up; any you typed in keep your own amounts';
+  }
 
   function save() {
     try {
@@ -245,6 +271,7 @@
     });
     if (!picked.length) return false;
     sel = picked;
+    setPeople(got.people);   // the sender's list, so the sender's amounts
     if (added.length) saveBank();
     fromLink = { added: added, kept: kept, dropped: got.dropped };
     // Drop the fragment: a reload should keep whatever they have changed since,
@@ -258,6 +285,7 @@
     if (!box) return;
     if (!fromLink) { box.hidden = true; return; }
     var bits = ['This week came from a link someone sent you. Change anything you like — it is yours now, saved in this browser.'];
+    if (people !== core.BASE_PEOPLE) bits.push('The list is set for ' + PEOPLE_WORD[people] + ' people.');
     if (fromLink.added.length) {
       bits.push('Added to your dinners: ' + fromLink.added.join(', ') + '.');
     }
@@ -275,7 +303,7 @@
 
   /* The link for the week on screen now. */
   function shareUrl() {
-    var frag = core.weekToShare(sel);
+    var frag = core.weekToShare(sel, people);
     if (!frag) return '';
     var base = '';
     try { base = location.origin + location.pathname; } catch (e) { base = ''; }
@@ -437,7 +465,8 @@
     tn.textContent = '';
     var withNight = sel.filter(function (d) { return d.night; });
     if (withNight.length) {
-      tn.appendChild(el('h3', null, 'On the night'));
+      tn.appendChild(el('h3', null, people === core.BASE_PEOPLE ? 'On the night'
+        : 'On the night — steps are written for four, so scale any amounts in them'));
       var dl = el('dl', 'nights');
       sel.forEach(function (d, idx) {
         if (!d.night) return;
@@ -472,7 +501,8 @@
     // Grocery list.
     var gl = $('glist');
     gl.textContent = '';
-    var groups = core.buildList(sel);
+    renderPeople();
+    var groups = core.buildList(sel, people);
     groups.forEach(function (g) {
       var box = el('div', 'gsec');
       box.appendChild(el('h3', null, g.section));
@@ -520,8 +550,8 @@
   }
 
   function groceryText() {
-    var out = ['Grocery list — ' + sel.length + ' dinners (PrepSheet)', ''];
-    core.buildList(sel).forEach(function (g) {
+    var out = ['Grocery list — ' + sel.length + ' dinners, for ' + people + ' people (PrepSheet)', ''];
+    core.buildList(sel, people).forEach(function (g) {
       out.push(g.section.toUpperCase());
       g.items.forEach(function (it) {
         out.push('- ' + it.name + (it.qty ? ' — ' + it.qty : ''));
@@ -985,6 +1015,11 @@
     // so the page and the tests agree on the state it opens in.
     showPaste(false);
 
+    $('people').addEventListener('change', function () {
+      setPeople($('people').value);
+      update();
+    });
+
     $('print').addEventListener('click', function () { window.print(); });
 
     $('reset').addEventListener('click', function () {
@@ -1027,6 +1062,7 @@
         });
     });
 
+    loadPeople();
     loadAisles();      // before the bank, so a reparse never undoes a correction
     loadBank();
     renderAisleMem();
