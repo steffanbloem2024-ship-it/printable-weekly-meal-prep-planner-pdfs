@@ -222,6 +222,19 @@ produce: 3 carrots, celery"></textarea>
         browsers never send to any server; we have no server to send it to. The flip side, plainly:
         whoever holds that link, and whatever app carried it, can read the dinners in it.</p>
       <textarea id="share-box" class="share-box" rows="3" readonly hidden aria-label="Link to this week"></textarea>
+
+      <h3 class="cal-head">Put it on the family calendar</h3>
+      <p class="people-row cal-row">
+        <label for="cal-week">Week of</label>
+        <select id="cal-week"></select>
+        <label for="cal-time">Dinner at</label>
+        <select id="cal-time"><option value="16:30">4:30 pm</option><option value="17:00">5:00 pm</option><option value="17:30" selected>5:30 pm</option><option value="18:00">6:00 pm</option><option value="18:30">6:30 pm</option><option value="19:00">7:00 pm</option><option value="19:30">7:30 pm</option></select>
+        <button type="button" class="btn ghost" id="cal-save">Save calendar file</button>
+      </p>
+      <p class="fine-note" id="cal-note" aria-live="polite">One file with each dinner on its night, the cooking
+        steps in the notes, and the grocery list and prep steps on the Sunday before. It is a standard .ics
+        file that Apple Calendar and Outlook open directly; in Google Calendar, import it from Settings on a
+        computer. It is made in your browser and sent nowhere.</p>
     </div>
 
   </div>
@@ -297,7 +310,8 @@ produce: 3 carrots, celery"></textarea>
         <p>One sheet with the week, the on-the-night instructions and the prep block; one sheet
           with the grocery list. Half the mental load of dinner is being the only person who
           knows the answer &mdash; a posted plan ends the question, and &ldquo;Copy a link to this
-          week&rdquo; puts the same plan and list on the phone of whoever is doing the shopping.</p>
+          week&rdquo; puts the same plan and list on the phone of whoever is doing the shopping. Or save the week as a
+          calendar file, with each dinner on its night.</p>
       </div>
     </div>
 

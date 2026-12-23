@@ -582,3 +582,6 @@ details p { margin: 2px 0 16px; color: var(--ink-soft); font-size: .96rem; max-w
 .article table.simple { width: 100%; border-collapse: collapse; margin: 1em 0 1.4em; font-size: .95rem; }
 .article table.simple th, .article table.simple td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .article table.simple thead th { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 1px solid var(--line); }
+
+.cal-head { margin: 26px 0 10px; }
+.cal-row { flex-wrap: wrap; }

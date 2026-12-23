@@ -951,6 +951,66 @@
 
   /* --------------------------------------------------------------- plumbing */
 
+  /* ------------------------------------------------------------- calendar */
+
+  function todayYmd() {
+    var n = new Date();
+    function two(v) { return (v < 10 ? '0' : '') + v; }
+    return n.getFullYear() + '-' + two(n.getMonth() + 1) + '-' + two(n.getDate());
+  }
+
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+                'September', 'October', 'November', 'December'];
+  function sayDate(ymd) {
+    var p = ymd.split('-');
+    return 'Monday, ' + MONTHS[+p[1] - 1] + ' ' + (+p[2]);
+  }
+
+  // Rebuilt on every change, so a tab left open overnight never offers a past week.
+  function renderWeeks() {
+    var pick = $('cal-week');
+    var keep = pick.value;
+    var weeks = core.nextMondays(todayYmd());
+    pick.textContent = '';
+    weeks.forEach(function (ymd) {
+      var o = el('option', null, sayDate(ymd));
+      o.value = ymd;
+      pick.appendChild(o);
+    });
+    pick.value = weeks.indexOf(keep) < 0 ? weeks[0] : keep;
+  }
+
+  function saveCalendar() {
+    var note = $('cal-note');
+    if (!sel.length) { note.textContent = 'Choose a dinner first.'; return; }
+    var picked = $('cal-week').value;
+    renderWeeks();
+    var monday = $('cal-week').value;
+    if (monday !== picked) {
+      note.textContent = 'That week has already started, so the list now begins at ' + sayDate(monday) +
+        '. Check it and press the button again.';
+      return;
+    }
+    var ics = core.weekToIcs(sel, {
+      monday: monday,
+      today: todayYmd(),
+      time: $('cal-time').value || '17:30',
+      people: people,
+      list: groceryText(),
+      stamp: new Date().toISOString().replace(/[-:]|\.\d+/g, '')
+    });
+    var url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'dinners-' + monday + '.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    note.textContent = 'Calendar file made for the week of ' + sayDate(monday) +
+      '. Open it to add the dinners. If you change the week later, delete the old events before adding a new file.';
+  }
+
   function update() {
     // Any real action clears the "five is the number" warning rather than
     // leaving it on screen for the rest of its timer.
@@ -968,6 +1028,7 @@
     $('sheet').hidden = !any;
     $('upsell').hidden = !full;
     renderSheet();
+    renderWeeks();
     save();
   }
 
@@ -1039,6 +1100,8 @@
         function () { note.textContent = 'Grocery list copied — paste it into your notes app.'; },
         function () { note.textContent = 'Could not copy automatically — use the print button instead.'; });
     });
+
+    $('cal-save').addEventListener('click', saveCalendar);
 
     $('share').addEventListener('click', function () {
       var note = $('share-note');

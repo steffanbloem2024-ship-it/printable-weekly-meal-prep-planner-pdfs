@@ -921,7 +921,101 @@
     return null;
   }
 
+  /* ------------------------------------------------------------------------
+   * The week as a calendar file (.ics, RFC 5545).
+   *
+   * Times are "floating" (no zone), so 5:30 means 5:30 on whatever phone opens
+   * the file. Dates are worked out in UTC from a plain Y-M-D, so a clock change
+   * can never move a dinner to the wrong day. Events are marked free, not busy.
+   * ---------------------------------------------------------------------- */
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  // 'YYYY-MM-DD' plus n days, as 'YYYY-MM-DD'.
+  function addDays(ymd, n) {
+    var p = ymd.split('-');
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+
+  // The Mondays on offer: today if it is one, else the next, plus two more.
+  function nextMondays(todayYmd) {
+    var p = todayYmd.split('-');
+    var dow = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
+    var first = addDays(todayYmd, (8 - dow) % 7);
+    return [first, addDays(first, 7), addDays(first, 14)];
+  }
+
+  function icsText(s) {
+    return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,')
+      .replace(/\r\n|\r|\n/g, '\\n').replace(/[\u0000-\u001f\u007f]/g, ' ');
+  }
+
+  // Lines may be at most 75 bytes; longer ones continue after CRLF + a space.
+  function icsFold(line) {
+    var out = '', room = 75;
+    Array.from(line).forEach(function (ch) {
+      var cp = ch.codePointAt(0);
+      var size = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+      if (size > room) { out += '\r\n '; room = 74; }
+      out += ch;
+      room -= size;
+    });
+    return out;
+  }
+
+  /*
+   * opts: monday 'YYYY-MM-DD', time 'HH:MM', stamp 'YYYYMMDDTHHMMSSZ',
+   *       people, and list (grocery text) for the Sunday event. today
+   *       'YYYY-MM-DD' drops the Sunday event once that Sunday has passed.
+   */
+  function weekToIcs(dinners, opts) {
+    var people = cleanPeople(opts.people);
+    var hm = opts.time.split(':');
+    var end = +hm[0] * 60 + +hm[1] + 30;
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PrepSheet//Week Builder//EN', 'CALSCALE:GREGORIAN'];
+
+    function event(kind, ymd, when, title, notes) {
+      lines.push('BEGIN:VEVENT', 'UID:' + ymd + '-' + kind + '@prepsheet-week-builder', 'DTSTAMP:' + opts.stamp);
+      when.forEach(function (w) { lines.push(w); });
+      lines.push('SUMMARY:' + icsText(title));
+      if (notes) lines.push('DESCRIPTION:' + icsText(notes));
+      lines.push('TRANSP:TRANSPARENT', 'END:VEVENT');
+    }
+
+    var sunday = addDays(opts.monday, -1);
+    if (dinners.length && !(opts.today && sunday < opts.today)) {
+      var notes = buildPrep(dinners).map(function (p) {
+        return '- ' + [p.text, p.note, p.rice].filter(Boolean).join(' ');
+      });
+      notes = notes.length ? 'PREP\n' + notes.join('\n') : 'Nothing needs prepping ahead this week.';
+      if (opts.list) notes += '\n\n' + opts.list;
+      event('prep', sunday, ['DTSTART;VALUE=DATE:' + sunday.replace(/-/g, ''),
+        'DTEND;VALUE=DATE:' + opts.monday.replace(/-/g, '')], 'Shop and prep for the week', notes);
+    }
+
+    dinners.slice(0, 5).forEach(function (d, idx) {
+      var ymd = addDays(opts.monday, idx);
+      var day = ymd.replace(/-/g, '');
+      var notes = [];
+      if (d.time) notes.push('Takes about ' + d.time + '.');
+      if (d.night) {
+        notes.push(d.night);
+        if (people !== BASE_PEOPLE) notes.push('Steps are written for four, so scale any amounts in them.');
+      }
+      event('dinner', ymd, ['DTSTART:' + day + 'T' + pad2(+hm[0]) + pad2(+hm[1]) + '00',
+        'DTEND:' + day + 'T' + pad2(Math.floor(end / 60)) + pad2(end % 60) + '00'],
+        'Dinner: ' + d.name, notes.join('\n'));
+    });
+
+    lines.push('END:VCALENDAR');
+    return lines.map(icsFold).join('\r\n') + '\r\n';
+  }
+
   return {
+    addDays: addDays,
+    nextMondays: nextMondays,
+    weekToIcs: weekToIcs,
     SECTIONS: SECTIONS,
     DINNERS: DINNERS,
     parseQty: parseQty,
